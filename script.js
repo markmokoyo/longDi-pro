@@ -380,6 +380,9 @@ let activeCommentPlaceId = null;
 // คีย์เก็บ Gemini API Key ใน localStorage ของเบราว์เซอร์
 const GEMINI_STORAGE_KEY = "longdi_gemini_api_key";
 const GEMINI_MODEL = "gemini-4-hydrogen";
+// โมเดลสำรองเมื่อโมเดลหลักมีผู้ใช้หนาแน่น (HTTP 503/429) หรือตอบช้าเกินไป
+const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
+const GEMINI_TIMEOUT_MS = 45000;
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
 // ไอคอน SVG ขนาดเล็ก (Minimal 1.5px stroke)
@@ -989,15 +992,36 @@ async function callGeminiTravelCurator(apiKey, filters) {
     "Content-Type": "application/json"
   };
   if (!proxyUrl) {
+    // หมายเหตุ: ห้ามส่ง header "Api-Revision" จากเบราว์เซอร์ เพราะ Google ไม่อนุญาตใน CORS ทำให้เรียกไม่ได้
     headers["x-goog-api-key"] = apiKey;
-    headers["Api-Revision"] = "2026-05-20";
   }
 
-  const response = await fetch(endpoint, {
+  const models = [GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS];
+  let lastError = null;
+  for (const model of models) {
+    try {
+      const data = await requestGeminiOnce(endpoint, headers, model, userPrompt, schema);
+      return { ...data, usedModel: model };
+    } catch (err) {
+      lastError = err;
+      if (!err.retryable) break;
+    }
+  }
+  throw lastError;
+}
+
+// เรียก Gemini หนึ่งครั้งด้วยโมเดลที่กำหนด; ข้อผิดพลาดที่ควรลองโมเดลสำรองจะมี err.retryable = true
+async function requestGeminiOnce(endpoint, headers, model, userPrompt, schema) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch(endpoint, {
     method: "POST",
     headers,
+    signal: controller.signal,
     body: JSON.stringify({
-      model: GEMINI_MODEL,
+      model,
       system_instruction:
         "คุณคือผู้เชี่ยวชาญด้านการท่องเที่ยวไทยของเว็บไซต์ Long Di เขียนภาษาไทยเรียบหรู เป็นธรรมชาติ กระชับ ไม่ใช้อีโมจิ แนะนำสถานที่จริงในประเทศไทยที่มีพิกัดถูกต้อง",
       input: userPrompt,
@@ -1008,6 +1032,15 @@ async function callGeminiTravelCurator(apiKey, filters) {
       }
     })
   });
+  } catch (err) {
+    const e = new Error(
+      err.name === "AbortError" ? "Gemini AI ตอบช้าเกินไป กรุณาลองใหม่อีกครั้ง" : "เชื่อมต่อ Gemini API ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต"
+    );
+    e.retryable = err.name === "AbortError";
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!response.ok) {
     let detail = "";
@@ -1017,7 +1050,17 @@ async function callGeminiTravelCurator(apiKey, filters) {
     } catch {
       // ignore
     }
-    throw new Error(detail || `Gemini API ตอบกลับสถานะ ${response.status}`);
+    const busy = [429, 500, 503].includes(response.status);
+    const friendly = {
+      400: "Gemini API Key ไม่ถูกต้อง หรือคำขอไม่ถูกต้อง",
+      401: "Gemini API Key ไม่ถูกต้อง",
+      403: "Gemini API Key นี้ไม่มีสิทธิ์ใช้งาน หรือถูกปิดการใช้งานแล้ว",
+      429: "ใช้งานเกินโควตาของ API Key หรือมีผู้ใช้หนาแน่น กรุณารอสักครู่",
+      503: "Gemini AI มีผู้ใช้งานหนาแน่นชั่วคราว กรุณาลองใหม่ในอีกสักครู่"
+    }[response.status];
+    const e = new Error(friendly ? `${friendly} (${detail || response.status})` : detail || `Gemini API ตอบกลับสถานะ ${response.status}`);
+    e.retryable = busy;
+    throw e;
   }
 
   const data = await response.json();
@@ -1173,7 +1216,7 @@ async function runAIRecommend(isInitialLoad = false) {
       updatePlaceCountUI();
       updateProvinceOptions();
       summaryBox.innerHTML = `
-        <strong>คำแนะนำจาก Gemini AI (${GEMINI_MODEL}):</strong>
+        <strong>คำแนะนำจาก Gemini AI (${escapeHtml(aiData.usedModel || GEMINI_MODEL)}):</strong>
         ${escapeHtml(aiData.curatorSummary || "คัดสรรสถานที่ท่องเที่ยวที่ลงตัวกับสไตล์ของคุณเรียบร้อยแล้ว")}
       `;
       renderPlaceCards(curatedCards, "ai-result", true);
@@ -1183,7 +1226,7 @@ async function runAIRecommend(isInitialLoad = false) {
         summaryBox.classList.add("error");
         summaryBox.innerHTML = `
           <strong>ไม่สามารถเชื่อมต่อ Gemini AI ได้:</strong> ${escapeHtml(err.message)}
-          <br>กรุณาตรวจสอบ Gemini API Key ด้านบน (ระบบแสดงผลการคัดกรองเบื้องต้นแทนชั่วคราว)
+          <br>${err.retryable ? "" : "กรุณาตรวจสอบ Gemini API Key ด้านบน "}(ระบบแสดงผลการคัดกรองเบื้องต้นแทนชั่วคราว)
         `;
       }
       renderLocalFilterResults(region, province, budget, natureType, false);
