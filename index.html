@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Long Di — คู่มือท่องเที่ยวไทยและแนะนำเส้นทาง</title>
+
+  <!-- ฟอนต์ภาษาไทยและตัวอักษรแนว Editorial ที่อ่านง่าย สบายตา -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 1. แถบเมนูนำทางด้านบน (Sticky Minimalist Navbar) -->
+  <header class="navbar-wrap">
+    <nav class="navbar" aria-label="เมนูหลัก">
+      <button type="button" class="brand" onclick="showPage('home')" aria-label="กลับไปหน้าแรก Long Di">
+        <img src="images/logo.svg" alt="โลโก้ Long Di" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Long Di</span>
+          <span class="brand-sub">คู่มือท่องเที่ยวไทย</span>
+        </span>
+      </button>
+
+      <div class="nav-menu" role="tablist">
+        <button type="button" class="nav-link active" data-page="home" onclick="showPage('home')">หน้าแรก</button>
+        <button type="button" class="nav-link" data-page="ai-filter" onclick="showPage('ai-filter')">เลือกสไตล์ (AI)</button>
+        <button type="button" class="nav-link" data-page="reel" onclick="showPage('reel')">คลิป Reel</button>
+        <button type="button" class="nav-link" data-page="contact" onclick="showPage('contact')">ติดต่อเรา</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-container">
+
+    <!-- ==================== หน้า 1: หน้าแรก (Home) ==================== -->
+    <section id="home" class="page active">
+
+      <!-- ส่วนแนะนำเว็บไซต์ (Hero Section) -->
+      <div class="hero">
+        <img src="images/hero.jpg" alt="ทิวทัศน์ธรรมชาติอ่าวพังงา ประเทศไทย" class="hero-img">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <p class="hero-overline">CURATED THAILAND · EDITION 2026</p>
+          <h1>ออกเดินทางสู่ธรรมชาติ<br>ในจังหวะที่ใช่สำหรับคุณ</h1>
+          <p class="hero-desc">
+            รวบรวมจุดหมายปลายทางทั่วไทย พร้อมระบบช่วยคัดสรรสถานที่ ที่พัก
+            และร้านอาหารใกล้เคียงให้ลงตัวกับสไตล์และงบประมาณของคุณ
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" onclick="showPage('ai-filter')">เริ่มค้นหาสไตล์คุณ</button>
+            <button type="button" class="btn btn-ghost-light" onclick="showPage('reel')">ชมบรรยากาศผ่าน Reel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ส่วนหัวข้อรายการสถานที่ยอดนิยม + แถบกรองหมวดหมู่ -->
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">สถานที่คัดสรร &amp; ข้อมูลออนไลน์</p>
+          <h2>จุดหมายยอดนิยมทั่วไทย <span id="place-count" class="count-pill"></span></h2>
+        </div>
+        <div class="category-tabs" role="group" aria-label="กรองตามลักษณะธรรมชาติ">
+          <button type="button" class="tab-btn active" onclick="filterHomeCategory('ทั้งหมด', this)">ทั้งหมด</button>
+          <button type="button" class="tab-btn" onclick="filterHomeCategory('น้ำตก', this)">น้ำตก</button>
+          <button type="button" class="tab-btn" onclick="filterHomeCategory('ทะเล', this)">ทะเล</button>
+          <button type="button" class="tab-btn" onclick="filterHomeCategory('ภูเขา', this)">ภูเขา</button>
+        </div>
+      </div>
+
+      <!-- แถบค้นหาและดึงข้อมูลสถานที่ท่องเที่ยวเพิ่มเติมจากอินเทอร์เน็ต (Wikipedia) -->
+      <form class="online-search-bar" onsubmit="searchOnlinePlaces(event)">
+        <div class="online-search-input-wrap">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="online-search-input" placeholder="ค้นหาสถานที่ท่องเที่ยวเพิ่มเติมจากอินเทอร์เน็ต (เช่น เกาะพีพี, ภูชี้ฟ้า, น้ำตกทีลอซู, ดอยอ่างขาง)">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" id="online-search-btn">ค้นหาจากอินเทอร์เน็ต</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="clearOnlineSearch()" id="online-clear-btn" hidden>ดูทั้งหมด</button>
+      </form>
+      <p id="online-status" class="online-status" aria-live="polite"></p>
+
+      <!-- การ์ดสถานที่ท่องเที่ยว (มีรูปสถานที่ ที่พัก และร้านอาหารครบทุกการ์ด) -->
+      <div id="place-list" class="card-grid"></div>
+
+      <!-- ปุ่มโหลดสถานที่ท่องเที่ยวเพิ่มจากอินเทอร์เน็ตทีละชุด -->
+      <div class="load-more-wrap">
+        <button type="button" id="load-more-btn" class="btn btn-outline" onclick="loadMoreInternetPlaces()">
+          โหลดสถานที่ท่องเที่ยวเพิ่มจากอินเทอร์เน็ต
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== หน้า 2: เลือกสไตล์ของคุณ (Gemini AI แนะนำ) ==================== -->
+    <section id="ai-filter" class="page">
+      <div class="page-intro">
+        <p class="eyebrow">GEMINI AI TRAVEL CURATOR</p>
+        <h1>ให้ Gemini AI แนะนำสถานที่เที่ยวตามสไตล์คุณ</h1>
+        <p class="lead-text">
+          เชื่อมต่อ Gemini API Key เพื่อวิเคราะห์ภูมิภาค บรรยากาศ งบประมาณ และความต้องการของคุณ
+          แล้วคัดสรรสถานที่ท่องเที่ยวพร้อมที่พักและร้านอาหารใกล้เคียงแบบเฉพาะบุคคล
+        </p>
+      </div>
+
+      <!-- กล่องตั้งค่า Gemini API Key (จะซ่อนอัตโนมัติหากตั้งค่าผ่าน GitHub Secrets แล้ว) -->
+      <div id="api-key-card" class="api-key-card">
+        <div class="api-key-header">
+          <div>
+            <h3>ตั้งค่า Gemini API Key</h3>
+            <p class="api-key-sub">
+              คีย์จะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">ขอรับคีย์จาก Google AI Studio &nearr;</a>)
+            </p>
+          </div>
+          <span id="api-key-status" class="key-status">ยังไม่ได้เชื่อมต่อคีย์</span>
+        </div>
+        <div class="api-key-row">
+          <input type="password" id="gemini-api-key" placeholder="วาง Gemini API Key ของคุณ (AIza...)" autocomplete="off">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveGeminiKey()">บันทึกคีย์</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearGeminiKey()">ล้างคีย์</button>
+        </div>
+      </div>
+
+      <!-- แผงตัวเลือกสำหรับกรองสไตล์และพิมพ์ความต้องการให้ Gemini AI -->
+      <form class="filter-panel" onsubmit="event.preventDefault(); runAIRecommend();">
+        <div class="filter-grid">
+          <div class="field">
+            <label for="filter-region">ภูมิภาค</label>
+            <select id="filter-region" onchange="updateProvinceOptions()">
+              <option value="">ทุกภูมิภาค</option>
+              <option value="เหนือ">ภาคเหนือ</option>
+              <option value="กลาง">ภาคกลาง</option>
+              <option value="อีสาน">ภาคตะวันออกเฉียงเหนือ (อีสาน)</option>
+              <option value="ใต้">ภาคใต้</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-province">จังหวัด</label>
+            <select id="filter-province">
+              <option value="">ทุกจังหวัด</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-budget">งบประมาณที่พัก &amp; อาหารต่อวัน</label>
+            <select id="filter-budget">
+              <option value="">ไม่จำกัดงบประมาณ</option>
+              <option value="low">สบายกระเป๋า (ไม่เกิน 1,500 บาท)</option>
+              <option value="mid">สมดุลกำลังดี (1,500 – 3,500 บาท)</option>
+              <option value="high">พักผ่อนระดับพรีเมียม (3,500 บาทขึ้นไป)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field nature-field">
+          <span class="field-label">บรรยากาศธรรมชาติที่ชอบ</span>
+          <div class="chip-group" id="nature-chips">
+            <label class="chip">
+              <input type="radio" name="natureType" value="" checked>
+              <span>ทั้งหมด</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="natureType" value="น้ำตก">
+              <span>น้ำตกและลำธาร</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="natureType" value="ทะเล">
+              <span>ทะเลและหมู่เกาะ</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="natureType" value="ภูเขา">
+              <span>ภูเขาและสายหมอก</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field prompt-field">
+          <label for="ai-custom-prompt">ความต้องการเพิ่มเติมสำหรับ Gemini AI (ไม่บังคับ)</label>
+          <textarea id="ai-custom-prompt" rows="2" placeholder="เช่น อยากไปเที่ยว 2 วัน 1 คืนกับเพื่อน เน้นถ่ายรูปธรรมชาติสงบ ๆ ไม่พลุกพล่าน และมีร้านอาหารพื้นบ้านใกล้ที่พัก"></textarea>
+        </div>
+
+        <div class="filter-actions">
+          <button type="submit" id="ai-submit-btn" class="btn btn-secondary">ให้ Gemini AI แนะนำสถานที่เที่ยว</button>
+          <button type="button" class="btn btn-outline" onclick="resetAIFilter()">ล้างตัวเลือก</button>
+        </div>
+      </form>
+
+      <!-- กล่องสรุปคำแนะนำจาก Gemini AI -->
+      <div id="ai-summary" class="ai-summary" aria-live="polite"></div>
+
+      <!-- รายการสถานที่ที่ AI คัดสรร -->
+      <div id="ai-result" class="card-grid"></div>
+    </section>
+
+    <!-- ==================== หน้า 3, 4, 5: รายละเอียด + แผนที่ + ที่พัก & ร้านอาหาร ==================== -->
+    <section id="detail" class="page">
+      <button type="button" class="back-link" onclick="goBackFromDetail()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        <span>ย้อนกลับไปหน้ารายการ</span>
+      </button>
+
+      <!-- เนื้อหารายละเอียดสถานที่ (JS เติมข้อมูลตามการ์ดที่คลิก) -->
+      <div id="detail-content"></div>
+    </section>
+
+    <!-- ==================== หน้า 6: คลิป Reel ชักชวนท่องเที่ยว ==================== -->
+    <section id="reel" class="page">
+      <div class="reel-layout">
+        <div class="reel-sidebar-info">
+          <p class="eyebrow">VISUAL JOURNAL · REEL</p>
+          <h1>บันทึกบรรยากาศจริงจากทั่วไทย</h1>
+          <p class="lead-text">
+            เลื่อนขึ้นหรือลงเพื่อชมภาพบรรยากาศสถานที่ท่องเที่ยว พร้อมกดถูกใจ
+            แสดงความคิดเห็น หรือเปิดดูรายละเอียดที่พักและร้านอาหารใกล้เคียงได้ทันที
+          </p>
+          <div class="reel-hint-box">
+            <p class="hint-title">วิธีใช้งานหน้า Reel</p>
+            <ul>
+              <li>เลื่อนขึ้น–ลงในกรอบด้านขวาเพื่อสลับสถานที่</li>
+              <li>กดปุ่มหัวใจเพื่อบันทึกความประทับใจ</li>
+              <li>กดปุ่มความเห็นเพื่ออ่านรีวิวจากนักเดินทาง</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- กรอบแนวตั้งเลื่อนล็อกทีละหน้า (Scroll Snap) -->
+        <div class="reel-stage">
+          <div id="reel-container" class="reel-container" aria-label="ฟีด Reel สถานที่ท่องเที่ยว"></div>
+        </div>
+      </div>
+
+      <!-- หน้าต่างแสดงความคิดเห็นใน Reel (Slide-up Drawer) -->
+      <div id="comment-modal" class="comment-modal" hidden>
+        <div class="comment-backdrop" onclick="closeComments()"></div>
+        <div class="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="comment-title">
+          <div class="comment-header">
+            <h3 id="comment-title">ความคิดเห็น</h3>
+            <button type="button" class="icon-close" onclick="closeComments()" aria-label="ปิดหน้าต่างความคิดเห็น">&times;</button>
+          </div>
+          <div id="comment-list" class="comment-list"></div>
+          <form class="comment-form" onsubmit="submitComment(event)">
+            <input type="text" id="comment-input" placeholder="แบ่งปันความประทับใจเกี่ยวกับสถานที่นี้..." required>
+            <button type="submit" class="btn btn-primary btn-sm">ส่ง</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== หน้า 7: ติดต่อเรา (Contact) ==================== -->
+    <section id="contact" class="page">
+      <div class="page-intro">
+        <p class="eyebrow">CONTACT &amp; PARTNERSHIP</p>
+        <h1>ติดต่อทีมงาน Long Di</h1>
+        <p class="lead-text">
+          สอบถามข้อมูลเส้นทางท่องเที่ยว แนะนำสถานที่เพิ่มเติม หรือติดต่อลงประชาสัมพันธ์ที่พักและร้านอาหารท้องถิ่น
+        </p>
+      </div>
+
+      <div class="contact-grid">
+        <!-- คอลัมน์ซ้าย: ข้อมูลติดต่อ การบริการ โฆษณา และคณะผู้จัดทำ -->
+        <div class="contact-info-stack">
+          <div class="info-card">
+            <h3>ข้อมูลติดต่อหลัก</h3>
+            <dl class="info-list">
+              <!-- นักเรียนสามารถแก้ไขเบอร์โทรศัพท์และอีเมลจริงของกลุ่มได้ที่นี่ -->
+              <div>
+                <dt>โทรศัพท์</dt>
+                <dd>02-000-5568 / 089-xxx-xxxx</dd>
+              </div>
+              <div>
+                <dt>Gmail</dt>
+                <dd>longdi.travel.m56@gmail.com</dd>
+              </div>
+              <div>
+                <dt>เวลาเปิดทำการ</dt>
+                <dd>วันจันทร์ – ศุกร์ เวลา 09:00 – 17:00 น. (เว้นวันหยุดราชการ)</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="info-card">
+            <h3>ฝ่ายบริการและงานโฆษณา</h3>
+            <div class="service-block">
+              <h4>การบริการข้อมูลนักท่องเที่ยว</h4>
+              <p>ให้คำแนะนำการจัดทริป ข้อมูลช่วงเวลาเปิด–ปิดอุทยานแห่งชาติ และการเดินทางด้วยรถสาธารณะ</p>
+            </div>
+            <div class="service-block">
+              <h4>ติดต่อโฆษณาและพาร์ทเนอร์</h4>
+              <p>สำหรับผู้ประกอบการที่พัก โฮมสเตย์ และร้านอาหารท้องถิ่นที่ต้องการนำเสนอในหน้าสถานที่ใกล้เคียง</p>
+            </div>
+          </div>
+
+          <div class="info-card author-card">
+            <h3>คณะผู้จัดทำโครงงาน</h3>
+            <p class="author-meta">รายวิชา การพัฒนาเว็บแอปพลิเคชัน · ระดับชั้นมัธยมศึกษาปีที่ 5/6</p>
+            <p class="author-members">สมาชิกกลุ่ม: เลขที่ 3, เลขที่ 6, เลขที่ 8</p>
+          </div>
+        </div>
+
+        <!-- คอลัมน์ขวา: แบบฟอร์มติดต่อ -->
+        <div class="contact-form-card">
+          <h3>ส่งข้อความถึงเรา</h3>
+          <p class="form-sub">กรอกรายละเอียดด้านล่าง ทีมงานจะตอบกลับทางอีเมลภายใน 1–2 วันทำการ</p>
+          <form id="contact-form" onsubmit="submitContact(event)">
+            <div class="field">
+              <label for="contact-name">ชื่อ – นามสกุล</label>
+              <input type="text" id="contact-name" placeholder="ระบุชื่อของคุณ" required>
+            </div>
+            <div class="field">
+              <label for="contact-email">อีเมลสำหรับติดต่อกลับ</label>
+              <input type="email" id="contact-email" placeholder="example@gmail.com" required>
+            </div>
+            <div class="field">
+              <label for="contact-topic">หัวข้อที่ต้องการติดต่อ</label>
+              <select id="contact-topic">
+                <option value="สอบถามข้อมูลท่องเที่ยว">สอบถามข้อมูลเส้นทางท่องเที่ยว</option>
+                <option value="ติดต่อโฆษณาที่พัก-ร้านอาหาร">ติดต่อลงโฆษณาที่พัก / ร้านอาหาร</option>
+                <option value="เสนอแนะการบริการ">เสนอแนะและปรับปรุงการบริการ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="contact-message">ข้อความ</label>
+              <textarea id="contact-message" rows="4" placeholder="พิมพ์ข้อความที่ต้องการสอบถามหรือแนะนำ..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">ส่งข้อความ</button>
+            <div id="contact-feedback" class="form-feedback" hidden></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ส่วนท้ายเว็บไซต์แบบเรียบง่าย -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>Long Di</strong> · คู่มือท่องเที่ยวไทยและระบบคัดสรรเส้นทางตามสไตล์คุณ
+      </div>
+      <div class="footer-meta">
+        โครงงานรายวิชาการพัฒนาเว็บแอปพลิเคชัน (ม.5/6 เลขที่ 3, 6, 8)
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast แจ้งเตือนแบบนุ่มนวล (เช่น เมื่อกดแชร์ในหน้า Reel) -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- โหลดไฟล์ตั้งค่าคีย์ลับ (สร้างอัตโนมัติตอน Deploy บน GitHub Pages จาก GitHub Secrets) -->
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

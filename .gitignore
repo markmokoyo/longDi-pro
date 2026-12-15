@@ -1,0 +1,5 @@
+# ห้ามนำไฟล์เก็บคีย์ลับขึ้น GitHub
+config.js
+.env
+.env.local
+.DS_Store
