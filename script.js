@@ -379,10 +379,12 @@ let activeCommentPlaceId = null;
 
 // คีย์เก็บ Gemini API Key ใน localStorage ของเบราว์เซอร์
 const GEMINI_STORAGE_KEY = "longdi_gemini_api_key";
-const GEMINI_MODEL = "gemini-4-hydrogen";
-// โมเดลสำรองเมื่อโมเดลหลักมีผู้ใช้หนาแน่น (HTTP 503/429) หรือตอบช้าเกินไป
-const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
-const GEMINI_TIMEOUT_MS = 45000;
+// ลำดับโมเดลที่ลองใช้: ตัวแรกตอบเร็วและเสถียรที่สุด ตัวถัดไปเป็นตัวสำรองเมื่อมีผู้ใช้หนาแน่น (HTTP 429/5xx) หรือตอบช้าเกินไป
+const GEMINI_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"];
+const GEMINI_MODEL = GEMINI_MODELS[0];
+const GEMINI_LAST_MODEL_KEY = "longdi_gemini_last_model";
+const GEMINI_TIMEOUT_MS = 30000;
+const WIKI_TIMEOUT_MS = 5000;
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
 // ไอคอน SVG ขนาดเล็ก (Minimal 1.5px stroke)
@@ -889,7 +891,8 @@ async function fetchWikiPhotoByTitle(title) {
       `https://th.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1` +
       `&generator=search&gsrsearch=${encodeURIComponent(title)}&gsrlimit=1` +
       `&prop=pageimages|coordinates&piprop=thumbnail&pithumbsize=900`;
-    const resp = await fetch(url);
+    // จำกัดเวลารอภาพจาก Wikipedia ไม่ให้การ์ดแสดงช้า (ถ้าเกินเวลาจะใช้ภาพสำรอง)
+    const resp = await fetch(url, { signal: AbortSignal.timeout(WIKI_TIMEOUT_MS) });
     if (!resp.ok) return null;
     const data = await resp.json();
     const firstPage = Object.values(data?.query?.pages || {})[0];
@@ -905,7 +908,7 @@ async function fetchWikiPhotoByTitle(title) {
 }
 
 // เรียก Gemini Interactions REST API ด้วย Gemini API Key ของผู้ใช้
-async function callGeminiTravelCurator(apiKey, filters) {
+async function callGeminiTravelCurator(apiKey, filters, onProgress) {
   const catalogPreview = places.slice(0, 18).map((p) => ({
     id: p.id,
     name: p.name,
@@ -996,11 +999,24 @@ async function callGeminiTravelCurator(apiKey, filters) {
     headers["x-goog-api-key"] = apiKey;
   }
 
-  const models = [GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS];
+  // ลองโมเดลที่เคยตอบสำเร็จล่าสุดก่อน เพื่อไม่ต้องรอโมเดลที่กำลังหนาแน่นซ้ำทุกครั้ง
+  let lastGood = "";
+  try {
+    lastGood = sessionStorage.getItem(GEMINI_LAST_MODEL_KEY) || "";
+  } catch {
+    // ignore
+  }
+  const models = GEMINI_MODELS.includes(lastGood) ? [lastGood, ...GEMINI_MODELS.filter((m) => m !== lastGood)] : GEMINI_MODELS;
   let lastError = null;
-  for (const model of models) {
+  for (const [index, model] of models.entries()) {
     try {
+      if (index > 0 && typeof onProgress === "function") onProgress(model);
       const data = await requestGeminiOnce(endpoint, headers, model, userPrompt, schema);
+      try {
+        sessionStorage.setItem(GEMINI_LAST_MODEL_KEY, model);
+      } catch {
+        // ignore
+      }
       return { ...data, usedModel: model };
     } catch (err) {
       lastError = err;
@@ -1121,10 +1137,18 @@ async function runAIRecommend(isInitialLoad = false) {
       submitBtn.disabled = true;
       submitBtn.textContent = "Gemini AI กำลังวิเคราะห์เส้นทาง...";
     }
-    if (summaryBox) {
+    // แสดงความคืบหน้าพร้อมจับเวลา ให้ผู้ใช้รู้ว่าระบบยังทำงานอยู่
+    const startedAt = Date.now();
+    let progressNote = "กำลังวิเคราะห์สไตล์และค้นหาที่พักพร้อมร้านอาหารใกล้เคียงที่ตรงกับความต้องการของคุณ";
+    const renderProgress = () => {
+      if (!summaryBox) return;
+      const secs = Math.round((Date.now() - startedAt) / 1000);
       summaryBox.innerHTML =
-        `<strong>Gemini AI กำลังคัดสรรสถานที่ท่องเที่ยว:</strong> กำลังวิเคราะห์สไตล์และค้นหาที่พักพร้อมร้านอาหารใกล้เคียงที่ตรงกับความต้องการของคุณ...`;
-    }
+        `<strong>Gemini AI กำลังคัดสรรสถานที่ท่องเที่ยว:</strong> ${escapeHtml(progressNote)}... ` +
+        `<span class="ai-progress-time">(${secs} วินาที)</span>`;
+    };
+    renderProgress();
+    const progressTimer = setInterval(renderProgress, 1000);
 
     try {
       const aiData = await callGeminiTravelCurator(apiKey, {
@@ -1133,7 +1157,14 @@ async function runAIRecommend(isInitialLoad = false) {
         natureType,
         budgetLabel,
         customPrompt
+      }, (model) => {
+        progressNote = `ระบบหลักมีผู้ใช้หนาแน่น กำลังสลับไปใช้ ${model}`;
+        renderProgress();
       });
+      clearInterval(progressTimer);
+      if (summaryBox) {
+        summaryBox.innerHTML = `<strong>Gemini AI คัดสรรเสร็จแล้ว:</strong> กำลังโหลดภาพสถานที่...`;
+      }
 
       const curatedCards = await Promise.all(
         (aiData.recommendations || []).map(async (rec) => {
@@ -1232,6 +1263,7 @@ async function runAIRecommend(isInitialLoad = false) {
       renderLocalFilterResults(region, province, budget, natureType, false);
       return;
     } finally {
+      clearInterval(progressTimer);
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = "ให้ Gemini AI แนะนำสถานที่เที่ยว";
