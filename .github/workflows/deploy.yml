@@ -27,7 +27,6 @@ jobs:
 
       - name: Prepare static site with GitHub Secrets
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_PROXY_URL: ${{ secrets.GEMINI_PROXY_URL }}
         run: |
           mkdir -p _site
@@ -37,7 +36,8 @@ jobs:
           node -e '
             const fs = require("fs");
             const cfg = {
-              geminiApiKey: process.env.GEMINI_API_KEY || "",
+              // ห้ามใส่ API Key ลงในเว็บสาธารณะ: ผู้ใช้แต่ละคนกรอกคีย์ของตัวเองบนหน้าเว็บ
+              geminiApiKey: "",
               geminiProxyUrl: process.env.GEMINI_PROXY_URL || ""
             };
             fs.writeFileSync("_site/config.js", "window.LONGDI_CONFIG = " + JSON.stringify(cfg) + ";\n");
